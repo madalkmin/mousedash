@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MouseDash+</title>
-<meta name="claude:search" content="Jogo de desviar no navegador: o jogador move o mouse ou o dedo para fugir de esferas que vêm das bordas. Tem quatro dificuldades, o difícil sobe de nível a cada 10 segundos, inimigos perseguidores, bombas e zigue-zague, power-ups de escudo e encolher, combo por passar raspando e recordes salvos. Visual neon premium em fundo escuro com brilhos, partículas e ícones desenhados, parecido com jogos arcade de dodge.">
+<meta name="claude:search" content="Jogo de desviar no navegador: o jogador move o mouse ou o dedo para fugir de esferas que vêm das bordas. Tem quatro dificuldades, o difícil sobe de nível a cada 10 segundos, bombas e zigue-zague, power-ups de escudo e encolher; a pontuação é o tempo vivo, com recordes salvos. Visual neon premium em fundo escuro com brilhos, partículas e ícones desenhados, parecido com jogos arcade de dodge.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -54,10 +54,8 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
 <body>
 <canvas id="cv"></canvas>
 <div id="hud">
-  <div class="stat"><small>Tempo</small><b id="t">0.0</b></div>
-  <div class="stat"><small>Pontos</small><b id="s">0</b></div>
-  <div class="stat" id="cbox"><small>Combo</small><b id="c">x1</b></div>
-  <div id="pw"></div>
+  <div class="stat"><small>Tempo vivo</small><b id="t">0.0</b></div>
+    <div id="pw"></div>
   <div id="right"><div class="stat" id="lvl">Médio</div><button class="stat" id="mute" aria-label="Som"></button></div>
 </div>
 <div id="overlay"><div id="card">
@@ -68,7 +66,7 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
   <div class="seg" id="diff"><button data-d="easy">Fácil</button><button data-d="medium" class="sel">Médio</button><button data-d="hard">Difícil</button><button data-d="insane">Insano</button></div>
   <button id="play">Jogar</button>
   <div class="leg" id="leg"></div>
-  <p class="tip">Passe raspando para subir o combo · Espaço pausa · Enter joga</p>
+  <p class="tip">Sobreviva o máximo que puder · Espaço pausa · Enter joga</p>
   <div id="best"></div>
 </div></div>
 <script>
@@ -87,8 +85,8 @@ const SND_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const SND_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="m17 9 5 6M22 9l-5 6"/></svg>';
 
 const COL={normal:['#b8bdd4','#8a90ad','#d6daea'],chaser:['#ff6a9b','#e8306d','#ffc2d6'],bomb:['#ffc54d','#f29a00','#ffe6a8'],zig:['#b89cff','#8a62f5','#e0d4ff']};
-$('leg').innerHTML=[['normal','Comum'],['chaser','Perseguidora'],['bomb','Bomba · explode'],['zig','Zigue-zague']].map(([k,n])=>`<div class="li"><i style="background:linear-gradient(${COL[k][0]},${COL[k][1]});border:1.5px solid ${COL[k][2]}"></i>${n}</div>`).join('')
- +[['shield','Escudo · 1 batida'],['shrink','Encolher · 5s'],['gem','Diamante · +250']].map(([k,n])=>`<div class="li">${svg(k)}${n}</div>`).join('');
+$('leg').innerHTML=[['normal','Comum'],['bomb','Bomba · explode'],['zig','Zigue-zague']].map(([k,n])=>`<div class="li"><i style="background:linear-gradient(${COL[k][0]},${COL[k][1]});border:1.5px solid ${COL[k][2]}"></i>${n}</div>`).join('')
+ +[['shield','Escudo · 1 batida'],['shrink','Encolher · 5s']].map(([k,n])=>`<div class="li">${svg(k)}${n}</div>`).join('');
 
 let stars=[];
 function resize(){DPR=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
@@ -111,19 +109,18 @@ function beep(f,d=.08,type='sine',v=.08){if(muted)return;try{ac=ac||new (window.
 const setMute=()=>$('mute').innerHTML=muted?SND_OFF:SND_ON;setMute();
 $('mute').onclick=()=>{muted=!muted;store.set('md_mute',muted);setMute()};
 
-const CD={chaser:2,bomb:3,zig:1};let cd={chaser:0,bomb:0,zig:0};
+const CD={bomb:3,zig:1};let cd={bomb:0,zig:0};
 let mouse={x:W/2,y:H/2},player,enemies,items,parts,rings,floats,state='menu',time=0,score,combo,comboT,spawnT,itemT,pw,shake,paused=false,last,clock=0;
 function pos(e){const p=e.touches?e.touches[0]:e;mouse.x=p.clientX;mouse.y=p.clientY}
 cv.addEventListener('mousemove',pos);cv.addEventListener('touchmove',e=>{pos(e);e.preventDefault()},{passive:false});cv.addEventListener('touchstart',pos);
 
-function reset(){player={x:mouse.x,y:mouse.y,r:8,trail:[]};enemies=[];items=[];parts=[];rings=[];floats=[];time=0;score=0;combo=1;comboT=0;spawnT=0;itemT=4;pw={shield:0,shrink:0};shake=0;cd={chaser:0,bomb:0,zig:0}}
+function reset(){player={x:mouse.x,y:mouse.y,r:8,trail:[]};enemies=[];items=[];parts=[];rings=[];floats=[];time=0;score=0;combo=1;comboT=0;spawnT=0;itemT=4;pw={shield:0,shrink:0};shake=0;cd={bomb:0,zig:0}}
 function spawnEnemy(){
   const d=DIFF[diff],side=Math.random()*4|0,m=30;let x,y;
   if(side==0){x=Math.random()*W;y=-m}else if(side==1){x=W+m;y=Math.random()*H}else if(side==2){x=Math.random()*W;y=H+m}else{x=-m;y=Math.random()*H}
   const lvl=Math.min(time/60,1.5),roll=Math.random();let type='normal';
   const I=diff=='insane',o=I?0:1;
-  if(cd.chaser<=0&&time>8*o&&roll<(I?.08+lvl*.04:.12+lvl*.1)&&(!I||enemies.filter(e=>e.type=='chaser').length<4))type='chaser';
-  else if(cd.bomb<=0&&time>15*o&&roll<(I?.14+lvl*.04:.22+lvl*.12)&&(!I||enemies.filter(e=>e.type=='bomb').length<2))type='bomb';
+  if(cd.bomb<=0&&time>15*o&&roll<(I?.14+lvl*.04:.22+lvl*.12)&&(!I||enemies.filter(e=>e.type=='bomb').length<2))type='bomb';
   else if(cd.zig<=0&&time>25*o&&roll<(I?.26+lvl*.06:.32+lvl*.14)&&(!I||enemies.filter(e=>e.type=='zig').length<5))type='zig';
   if(type!='normal')cd[type]=CD[type];
   const ang=Math.atan2(player.y-y+(Math.random()-.5)*200,player.x-x+(Math.random()-.5)*200);
@@ -131,7 +128,7 @@ function spawnEnemy(){
   if(type=='zig'){sp*=1.5;r=8}if(type=='chaser'){sp*=.55;r=12}if(type=='bomb'){sp*=.6;r=14}
   enemies.push({x,y,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,r,type,t:0,near:false,life:type=='chaser'?7:99,trail:[]});
 }
-function spawnItem(){const kinds=diff=='insane'?['shrink','gem','gem','shield']:['shield','shrink','gem','gem'];items.push({x:60+Math.random()*(W-120),y:90+Math.random()*(H-150),k:kinds[Math.random()*kinds.length|0],t:0})}
+function spawnItem(){const kinds=['shield','shrink','shrink'];items.push({x:60+Math.random()*(W-120),y:90+Math.random()*(H-150),k:kinds[Math.random()*kinds.length|0],t:0})}
 function burst(x,y,col,n=14,sp=180){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=Math.random()*sp;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.5+Math.random()*.5,m:1,col,sz:1+Math.random()*2.5})}}
 function ring(x,y,col,max=60){rings.push({x,y,col,r:4,max,l:1})}
 function floatTxt(x,y,txt,col){floats.push({x,y,txt,col,l:1})}
@@ -139,10 +136,10 @@ function floatTxt(x,y,txt,col){floats.push({x,y,txt,col,l:1})}
 function start(){reset();state='play';paused=false;$('overlay').style.display='none';$('lvl').textContent=DIFF[diff].label;last=performance.now();beep(660,.1,'triangle')}
 function over(){
   state='over';beep(120,.4,'sawtooth',.12);burst(player.x,player.y,'#5ee7ff',60,380);ring(player.x,player.y,'#5ee7ff',160);shake=18;
-  const key='md_best_'+diff,b=store.get(key)||0,fin=Math.floor(score),rec=fin>b;if(rec)store.set(key,fin);
-  setTimeout(()=>{$('result').innerHTML=(rec?'<span class="rec">Novo recorde</span>':'')+`<span class="big">${fin}</span>pontos · ${time.toFixed(1)}s · ${DIFF[diff].label}`;$('play').textContent='Jogar de novo';showBest();$('overlay').style.display='flex'},800);
+  const key='md_time_'+diff,b=store.get(key)||0,fin=Math.round(time*10)/10,rec=fin>b;if(rec)store.set(key,fin);
+  setTimeout(()=>{$('result').innerHTML=(rec?'<span class="rec">Novo recorde</span>':'')+`<span class="big">${fin.toFixed(1)}s</span>vivo no ${DIFF[diff].label}`;$('play').textContent='Jogar de novo';showBest();$('overlay').style.display='flex'},800);
 }
-function showBest(){$('best').innerHTML=Object.keys(DIFF).map(k=>`<div>${DIFF[k].label}<b>${store.get('md_best_'+k)||0}</b></div>`).join('')}
+function showBest(){$('best').innerHTML=Object.keys(DIFF).map(k=>`<div>${DIFF[k].label}<b>${(store.get('md_time_'+k)||0).toFixed(1)}s</b></div>`).join('')}
 showBest();
 document.querySelectorAll('#diff button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#diff button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');diff=b.dataset.d;$('lvl').textContent=DIFF[diff].label});
 $('play').onclick=start;
@@ -169,16 +166,13 @@ function update(dt){
     if(dist<e.r+player.r){
       if(pw.shield>0){pw.shield=0;burst(e.x,e.y,'#5ee7ff',26,260);ring(player.x,player.y,'#5ee7ff',80);enemies.splice(i,1);beep(440,.15,'triangle');shake=8;continue}
       over();return}
-    if(!e.near&&dist<e.r+player.r+18){e.near=true;combo=Math.min(combo+1,10);comboT=2.5;score+=10*combo;beep(880+combo*60,.05,'sine',.04);floatTxt(player.x,player.y-18,'+'+10*combo,'#ffe28a');burst(player.x,player.y,'#ffffff',5,90)}
     if(e.x<-200||e.x>W+200||e.y<-200||e.y>H+200)enemies.splice(i,1);
   }
-  comboT-=dt;if(comboT<=0)combo=1;
   for(let i=items.length-1;i>=0;i--){const it=items[i];it.t+=dt;
     if(Math.hypot(it.x-player.x,it.y-player.y)<player.r+18){
-      const c=SVG[it.k].c;if(it.k=='gem'){score+=250;floatTxt(it.x,it.y-20,'+250',c)}else pw[it.k]=it.k=='shield'?99:5;
+      const c=SVG[it.k].c;pw[it.k]=it.k=='shield'?99:5;
       burst(it.x,it.y,c,22,220);ring(it.x,it.y,c,70);beep(1046,.12,'triangle');items.splice(i,1);continue}
     if(it.t>8)items.splice(i,1)}
-  score+=dt*10*combo;
 }
 function updFx(dt){
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.93;p.vy*=.93;p.l-=dt;if(p.l<=0)parts.splice(i,1)}
@@ -229,7 +223,6 @@ function draw(){
       
       orb(player.x,player.y,player.r,['#b5f5ff','#5ee7ff','#ffffff']);
       if(pw.shield>0){ctx.save();ctx.translate(player.x,player.y);ctx.rotate(clock*1.5);ctx.strokeStyle='rgba(94,231,255,.85)';ctx.lineWidth=2;ctx.beginPath();const R=player.r+10+Math.sin(clock*6)*1.5;for(let k=0;k<=6;k++){const a=k/6*6.283;k?ctx.lineTo(Math.cos(a)*R,Math.sin(a)*R):ctx.moveTo(R,0)}ctx.stroke();ctx.restore()}
-      if(combo>1){ctx.strokeStyle='rgba(255,226,138,.7)';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(player.x,player.y,player.r+16,-1.57,-1.57+6.283*Math.max(0,comboT/2.5));ctx.stroke()}
     }
     ctx.textAlign='center';ctx.font='800 15px Sora,sans-serif';
     for(const f of floats){ctx.globalAlpha=Math.max(0,f.l);ctx.fillStyle=f.col;ctx.shadowColor=f.col;ctx.shadowBlur=10;ctx.fillText(f.txt,f.x,f.y)}ctx.globalAlpha=1;ctx.shadowBlur=0;
@@ -239,7 +232,7 @@ function draw(){
   const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=v;ctx.fillRect(-50,-50,W+100,H+100);
   ctx.restore();
 }
-function hud(){$('t').textContent=time.toFixed(1);$('s').textContent=Math.floor(score);$('c').textContent='x'+combo;
+function hud(){$('t').textContent=time.toFixed(1);
   if(diff=='hard')$('lvl').textContent='Difícil · nível '+(1+Math.min(Math.floor(time/10),6));
   $('pw').innerHTML=Object.keys(pw).filter(k=>pw[k]>0).map(k=>`<div class="pw">${svg(k)}${k=='shield'?'':pw[k].toFixed(1)+'s'}</div>`).join('')}
 function loop(now){const dt=Math.min(.05,(now-(last||now))/1000);last=now;if(!paused)clock+=dt;
