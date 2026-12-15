@@ -111,19 +111,21 @@ function beep(f,d=.08,type='sine',v=.08){if(muted)return;try{ac=ac||new (window.
 const setMute=()=>$('mute').innerHTML=muted?SND_OFF:SND_ON;setMute();
 $('mute').onclick=()=>{muted=!muted;store.set('md_mute',muted);setMute()};
 
+const CD={chaser:2,bomb:3,zig:1};let cd={chaser:0,bomb:0,zig:0};
 let mouse={x:W/2,y:H/2},player,enemies,items,parts,rings,floats,state='menu',time=0,score,combo,comboT,spawnT,itemT,pw,shake,paused=false,last,clock=0;
 function pos(e){const p=e.touches?e.touches[0]:e;mouse.x=p.clientX;mouse.y=p.clientY}
 cv.addEventListener('mousemove',pos);cv.addEventListener('touchmove',e=>{pos(e);e.preventDefault()},{passive:false});cv.addEventListener('touchstart',pos);
 
-function reset(){player={x:mouse.x,y:mouse.y,r:8,trail:[]};enemies=[];items=[];parts=[];rings=[];floats=[];time=0;score=0;combo=1;comboT=0;spawnT=0;itemT=4;pw={shield:0,shrink:0};shake=0}
+function reset(){player={x:mouse.x,y:mouse.y,r:8,trail:[]};enemies=[];items=[];parts=[];rings=[];floats=[];time=0;score=0;combo=1;comboT=0;spawnT=0;itemT=4;pw={shield:0,shrink:0};shake=0;cd={chaser:0,bomb:0,zig:0}}
 function spawnEnemy(){
   const d=DIFF[diff],side=Math.random()*4|0,m=30;let x,y;
   if(side==0){x=Math.random()*W;y=-m}else if(side==1){x=W+m;y=Math.random()*H}else if(side==2){x=Math.random()*W;y=H+m}else{x=-m;y=Math.random()*H}
   const lvl=Math.min(time/60,1.5),roll=Math.random();let type='normal';
   const I=diff=='insane',o=I?0:1;
-  if(time>8*o&&roll<(I?.08+lvl*.04:.12+lvl*.1)&&(!I||enemies.filter(e=>e.type=='chaser').length<4))type='chaser';
-  else if(time>15*o&&roll<(I?.14+lvl*.04:.22+lvl*.12)&&(!I||enemies.filter(e=>e.type=='bomb').length<2))type='bomb';
-  else if(time>25*o&&roll<(I?.26+lvl*.06:.32+lvl*.14)&&(!I||enemies.filter(e=>e.type=='zig').length<5))type='zig';
+  if(cd.chaser<=0&&time>8*o&&roll<(I?.08+lvl*.04:.12+lvl*.1)&&(!I||enemies.filter(e=>e.type=='chaser').length<4))type='chaser';
+  else if(cd.bomb<=0&&time>15*o&&roll<(I?.14+lvl*.04:.22+lvl*.12)&&(!I||enemies.filter(e=>e.type=='bomb').length<2))type='bomb';
+  else if(cd.zig<=0&&time>25*o&&roll<(I?.26+lvl*.06:.32+lvl*.14)&&(!I||enemies.filter(e=>e.type=='zig').length<5))type='zig';
+  if(type!='normal')cd[type]=CD[type];
   const ang=Math.atan2(player.y-y+(Math.random()-.5)*200,player.x-x+(Math.random()-.5)*200);
   let sp=(120+Math.random()*80+time*1.6)*d.speed*ramp(),r=10+Math.random()*16;
   if(type=='zig'){sp*=1.5;r=8}if(type=='chaser'){sp*=.55;r=12}if(type=='bomb'){sp*=.6;r=14}
@@ -150,7 +152,7 @@ function update(dt){
   const d=DIFF[diff];time+=dt;const edt=dt;
   player.x+=(mouse.x-player.x)*Math.min(1,dt*30);player.y+=(mouse.y-player.y)*Math.min(1,dt*30);
   player.r=pw.shrink>0?4.5:8;player.trail.push({x:player.x,y:player.y});if(player.trail.length>18)player.trail.shift();
-  for(const k in pw)pw[k]=Math.max(0,pw[k]-dt);
+  for(const k in pw)pw[k]=Math.max(0,pw[k]-dt);for(const k in cd)cd[k]-=dt;
   spawnT-=dt;const rate=d.spawn/(1+time/40)/ramp();
   while(spawnT<=0){spawnEnemy();spawnT+=Math.max(diff=='insane'?.05:.08,rate)}
   itemT-=dt;if(itemT<=0){spawnItem();itemT=(diff=='insane'?10:6)+Math.random()*5}
