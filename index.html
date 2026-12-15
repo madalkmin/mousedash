@@ -121,8 +121,8 @@ function spawnEnemy(){
   if(side==0){x=Math.random()*W;y=-m}else if(side==1){x=W+m;y=Math.random()*H}else if(side==2){x=Math.random()*W;y=H+m}else{x=-m;y=Math.random()*H}
   const lvl=Math.min(time/60,1.5),roll=Math.random();let type='normal';
   const I=diff=='insane',o=I?0:1;
-  if(time>8*o&&roll<(I?.25:.12)+lvl*.1)type='chaser';
-  else if(time>15*o&&roll<(I?.31+lvl*.1:.22+lvl*.12)&&(!I||enemies.filter(e=>e.type=='bomb').length<2))type='bomb';
+  if(time>8*o&&roll<(I?.08+lvl*.04:.12+lvl*.1)&&(!I||enemies.filter(e=>e.type=='chaser').length<4))type='chaser';
+  else if(time>15*o&&roll<(I?.14+lvl*.04:.22+lvl*.12)&&(!I||enemies.filter(e=>e.type=='bomb').length<2))type='bomb';
   else if(time>25*o&&roll<(I?.65:.32)+lvl*.14)type='zig';
   const ang=Math.atan2(player.y-y+(Math.random()-.5)*200,player.x-x+(Math.random()-.5)*200);
   let sp=(120+Math.random()*80+time*1.6)*d.speed*ramp(),r=10+Math.random()*16;
