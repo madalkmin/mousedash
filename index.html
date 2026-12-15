@@ -123,7 +123,7 @@ function spawnEnemy(){
   const I=diff=='insane',o=I?0:1;
   if(time>8*o&&roll<(I?.08+lvl*.04:.12+lvl*.1)&&(!I||enemies.filter(e=>e.type=='chaser').length<4))type='chaser';
   else if(time>15*o&&roll<(I?.14+lvl*.04:.22+lvl*.12)&&(!I||enemies.filter(e=>e.type=='bomb').length<2))type='bomb';
-  else if(time>25*o&&roll<(I?.65:.32)+lvl*.14)type='zig';
+  else if(time>25*o&&roll<(I?.26+lvl*.06:.32+lvl*.14)&&(!I||enemies.filter(e=>e.type=='zig').length<5))type='zig';
   const ang=Math.atan2(player.y-y+(Math.random()-.5)*200,player.x-x+(Math.random()-.5)*200);
   let sp=(120+Math.random()*80+time*1.6)*d.speed*ramp(),r=10+Math.random()*16;
   if(type=='zig'){sp*=1.5;r=8}if(type=='chaser'){sp*=.55;r=12}if(type=='bomb'){sp*=.6;r=14}
